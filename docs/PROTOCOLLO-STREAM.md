@@ -1,3 +1,22 @@
+# Copia verificata del gioco (0.17.0)
+
+Versione esterna 0x800, stessa intestazione da 12 parole descritta sotto, payload fino a 240 parole. Tutti i valori sono little endian. "Conto" e il contatore dei VBlank del gioco.
+
+| Tipo | Contenuto |
+|---|---|
+| 20 | Ingressi: conto dell ultimo VBlank (32 bit), numero di record nel byte basso e "il PC ha risposto" nel byte alto, righe libere, orologio della cartuccia (4 parole), poi per ogni VBlank: bandiere e generatore casuale (32 bit). Bandiere: bit 0-9 tasti, bit 14 il valore e stato letto dopo un estrazione del gestore, bit 15 il gioco stava aspettando il VBlank |
+| 21 | Hash a rotazione: conto, prima pagina, quante, hash a 32 bit |
+| 22 | Inizio sincronizzazione (gioco fermo): conto, tasti, generatore, orologio, registri video come coppie indirizzo/valore |
+| 23 | Hash di tutte le pagine, a gruppi |
+| 24 | Pezzo di pagina: pagina, posizione (bit 15: 256 byte tutti uguali alla parola che segue), conto, 256 byte |
+| 25 | Fine sincronizzazione: conto, 1 se tutte le pagine chieste sono partite |
+
+Le pagine sono 372: EWRAM fino al residente, IWRAM (senza il buffer dei campioni audio), VRAM, tavolozza, OAM; elenco in `tools/replica_core.py`.
+
+Richieste del PC, nello slot lungo del Pico 0.8.1 (28 parole; xor di tutte = 0x5aa5): numero della richiesta, modo, 25 parole, controllo. Modi: 0x5a01 pagine da ripetere durante il gioco (una per bit), 0x5a02 sincronizzazione completa, 0x5a03 pagine volute durante la sincronizzazione, 0x5a04 ripeti gli ingressi da un conto (il GBA ne ricorda 256).
+
+Il PC esegue un frame per ogni record, nell ordine; giudica gli hash di un conto solo quando la copia ha vissuto quel conto. Le pagine del driver audio (0x03001300-0x03001b00, 0x03006300-0x03007800) non vengono mai sostituite a pezzi.
+
 # Flusso 0.12/0.13: un pacchetto per VBlank piu il tempo libero
 
 Versione esterna 0x700. Il Pico unificato 0.7.0 non cambia: continua a trasportare parole e a riconoscere il solo END 0x600 usato per lo slot di risposta. Nessun cambiamento elettrico.

@@ -15,6 +15,7 @@ def summarize(rows,report=None):
  gba=[r.get('gba',{}) for r in rows if r.get('gba')]
  out=dict(ticks=len(gba))
  if not gba:return out
+ if 'waiting' in gba[-1]:return replica_summary(rows,gba,report)
  peaks=[g.get('peak_work_scanlines',0) for g in gba];words=[r.get('wire_bytes',0)//2 for r in rows if r.get('gba')]
  pending=[g.get('pending_blocks',0) for g in gba]
  def pct(v,p):s=sorted(v);return s[min(len(s)-1,int(len(s)*p))]
@@ -50,6 +51,17 @@ def summarize(rows,report=None):
  out['longest_run_of_ticks_over_150_lines']=longest
  if report:
   keep=('valid_frames','sequence_gaps','bit_resyncs','crc_errors','discarded_bytes','usb_queue_peak_lag_ms','browser','render_peak_ms','status','error','elapsed_seconds')
+  out['pc']={k:report[k] for k in keep if k in report}
+ return out
+def replica_summary(rows,gba,report):
+ """Resident 0.17.0: one row for every VBlank lived by the copy of the game on the PC."""
+ frames=[g.get('game_frame',0) for g in gba];gaps=[b-a for a,b in zip(frames,frames[1:])];times=[r.get('seconds',0) for r in rows if r.get('gba')]
+ waits=sorted(b-a for a,b in zip(times,times[1:]))
+ out=dict(ticks=len(gba),version='replica',seconds=round(times[-1]-times[0],1),busy_vblanks=sum(1 for g in gba if not g['waiting']),
+  missing_vblanks=sum(g-1 for g in gaps if 1<g<1<<20),largest_gap=max((g for g in gaps if g<1<<20),default=0),
+  arrival_ms=dict(p99=round(1000*waits[int(len(waits)*.99)],1),max=round(1000*waits[-1],1),over_120=sum(1 for w in waits if w>.12)) if waits else {})
+ if report:
+  keep=('replica','valid_frames','sequence_gaps','bit_resyncs','crc_errors','discarded_bytes','usb_queue_peak_lag_ms','browser','status','error','elapsed_seconds')
   out['pc']={k:report[k] for k in keep if k in report}
  return out
 def bundle(folder,rows_path,report,console_path=None,raw_tail=b'',last_bmp=None,resident='',notes=''):

@@ -11,11 +11,11 @@ from link_protocol import bmp
 from recovery_policy import RecoveryPolicy
 from frame_hub import FrameHub,websocket
 ROOT=Path(__file__).resolve().parents[1]
-def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,stable=False):
+def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,stable=False,replica=False):
  folder=ROOT/('dist/emerald-reports' if emerald else 'dist/sd-video-reports')/datetime.datetime.now().strftime('%Y%m%d-%H%M%S');folder.mkdir(parents=True)
  parser=Parser();lock=threading.Lock();stop=threading.Event();latest=[None];arrivals=collections.deque();presentations=collections.deque();changes=collections.deque()
  stats=dict(changed_images=0,resync_requests=0,status='WAITING',valid_frames=0,sequence_gaps=0,duplicates=0,bytes_received=0,codec=None,error=None,scope='Experimental Italian Emerald graphics. Scanline effects incomplete; no UVC.' if emerald else 'Homebrew VRAM over software SD/SC. No cartridge or UVC support.')
- raw_tail=bytearray();render_queue=queue.Queue(64);render_thread=None;hub=FrameHub()
+ rom_missing_for_replica=False;raw_tail=bytearray();render_queue=queue.Queue(64);render_thread=None;hub=FrameHub()
  stats.update(presented_frames=0,render_drops=0,render_peak_ms=0,phases=[])
  def present(seq,pixels,game_frame=0):
   nonlocal last_pixels
@@ -45,7 +45,7 @@ def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,s
    stats.update(stream_fps_last_5s=round(len(arrivals)/5,2),presented_fps_last_5s=round(len(presentations)/5,2),changed_fps_last_5s=round(len(changes)/5,2))
    # 0.13 bulk packets use sequence numbers without producing an image: real losses are the parser's delta misses
    if hasattr(parser,"bulk_packets"):stats["sequence_gaps"]=parser.delta_misses
-   return dict(stats,held_ticks=len(getattr(parser,"held",()) or ()),usb_queue_peak_lag_ms=round(getattr(serial,"peak_lag_ms",0),2),unique_fps_last_5s=round(len(arrivals)/5,2),bit_resyncs=getattr(parser,"bit_resyncs",0),delta_reference_misses=parser.delta_misses,crc_errors=parser.bad_frames,repaired_payloads=getattr(parser,"repaired_payloads",0),repaired_headers=getattr(parser,"repaired_headers",0),payload_crc_errors=getattr(parser,"payload_crc_errors",0),transaction_errors=getattr(parser,"transaction_errors",0),last_validation_error=getattr(parser,"last_error",None),header_errors=parser.bad_headers,discarded_bytes=parser.discarded,elapsed_seconds=round(now-started,1))
+   return dict(stats,held_ticks=len(getattr(parser,"held",()) or ()),**(dict(replica=parser.report()) if hasattr(parser,'report') else {}),usb_queue_peak_lag_ms=round(getattr(serial,"peak_lag_ms",0),2),unique_fps_last_5s=round(len(arrivals)/5,2),bit_resyncs=getattr(parser,"bit_resyncs",0),delta_reference_misses=parser.delta_misses,crc_errors=parser.bad_frames,repaired_payloads=getattr(parser,"repaired_payloads",0),repaired_headers=getattr(parser,"repaired_headers",0),payload_crc_errors=getattr(parser,"payload_crc_errors",0),transaction_errors=getattr(parser,"transaction_errors",0),last_validation_error=getattr(parser,"last_error",None),header_errors=parser.bad_headers,discarded_bytes=parser.discarded,elapsed_seconds=round(now-started,1))
  def make_bundle(notes=''):
   """One zip with every log of the session, written next to the reports and ready to send."""
   import log_summary,tempfile,os
@@ -59,7 +59,7 @@ def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,s
     fd,tmp=tempfile.mkstemp(suffix='.bmp',dir=folder);os.close(fd)
     bmp(tmp,struct.unpack('<38400H',pixels));bmp_bytes=Path(tmp).read_bytes();Path(tmp).unlink()
    except Exception:bmp_bytes=None
-  data,summary=log_summary.bundle(folder,folder/'frames.jsonl',snapshot(),log_path,tail,bmp_bytes,resident='0.16.0' if getattr(parser,'fields',7)==7 else '0.13.0',notes=notes)
+  data,summary=log_summary.bundle(folder,folder/'frames.jsonl',snapshot(),log_path,tail,bmp_bytes,resident={7:'0.16.0',8:'0.17.0'}.get(getattr(parser,'fields',7),'0.13.0'),notes=notes)
   target=folder/('log-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'.zip');target.write_bytes(data)
   return target,data,summary
  def reader():
@@ -81,6 +81,8 @@ def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,s
       raw_tail.extend(data);del raw_tail[:-65536]
      if b'ERROR SD DMA OVERRUN' in data:raise RuntimeError('Pico DMA overrun: interrompi e conserva i risultati')
      with lock:stats['bytes_received']+=len(data)
+     if replica and rom_missing_for_replica and b'\x7e\xb4\x47\x56\x00\x08' in data:
+      raise RuntimeError('Manca la copia della cartuccia sul PC. Riavvia il GBA e al menu premi A (non START) per copiarla: circa 3 minuti, una volta sola.')
      decoded=parser.feed(data)
      # Pico 0.8.1 hands this to the resident's control slot: which announced blocks are already known here, so only the
      # others are sent. Sent while announced blocks are known here and at least every 80 ms (the resident only
@@ -104,6 +106,8 @@ def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,s
       stop.set();break
      if emerald and not baseline and getattr(parser,'rom_missing',0):
       raise RuntimeError('Il GBA trasmette con la cache ROM ma questa e assente sul PC. Riavvia il GBA e al menu premi A per copiare la cartuccia.')
+     if hasattr(parser,'outgoing') and not parser.synced and parser.packets:
+      with lock:stats['status']='SINCRONIZZO CON IL GBA...'
      for seq,pixels,wire_bytes,codec,metadata in decoded:
       with lock:
        if previous==seq:stats['duplicates']+=1;continue
@@ -111,7 +115,8 @@ def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,s
        received_valid=True
        stats['gba']=metadata
        previous=seq;stats['valid_frames']+=1;stats['status']='STREAMING';stats['codec']=('RAW','RLE16','DELTA-RLE16','BLOCKS','GRAPHICS')[codec];arrivals.append(now)
-      if emerald:
+      if hasattr(parser,'outgoing'):present(seq,pixels,metadata['game_frame'])
+      elif emerald:
        item=(seq,pixels,metadata.get('end_game_frame',metadata.get('game_frame',seq)),metadata.pop('raster',None))
        try:render_queue.put_nowait(item)
        except queue.Full:
@@ -121,8 +126,12 @@ def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,s
         with lock:stats['render_drops']+=1
       else:present(seq,pixels)
       events.write(json.dumps(dict(seconds=round(now-started,4),sequence=seq,wire_bytes=wire_bytes,codec=codec,gba=metadata))+'\n');events.flush()
+    if hasattr(parser,'outgoing'):
+     # the replica asks for what it needs: pages, records, an audit
+     if not data:parser.poll()
+     if parser.outgoing:serial.write(b''.join(parser.outgoing));parser.outgoing=[]
     faults=parser.bad_frames+parser.delta_misses+parser.bad_headers
-    if unified and recovery.update(now,faults,received_valid and parser.cache is not None,getattr(parser,'pending',None) is not None):
+    if unified and not hasattr(parser,'outgoing') and recovery.update(now,faults,received_valid and parser.cache is not None,getattr(parser,'pending',None) is not None):
      serial.write(b'RESYNC\n')
      with lock:stats['resync_requests']+=1
      (folder/('errore-'+str(stats['resync_requests']%4)+'.bin')).write_bytes(raw_tail)
@@ -138,7 +147,10 @@ def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,s
   def do_GET(self):
    if self.path=='/stream' and emerald:websocket(self,hub,stop);return
    if self.path=='/playout.js':body=(ROOT/'tools/playout.js').read_bytes();mime='text/javascript; charset=utf-8'
-   elif self.path.split('?')[0]=='/':body=(ROOT/('tools/emerald_viewer.html' if emerald else 'tools/sd_video_viewer.html')).read_bytes();mime='text/html; charset=utf-8'
+   elif self.path.split('?')[0]=='/':
+    body=(ROOT/('tools/emerald_viewer.html' if emerald else 'tools/sd_video_viewer.html')).read_bytes();mime='text/html; charset=utf-8'
+    # every frame arrives at its own time with the replica: a shorter buffer is enough
+    if replica:body=body.replace(b'new Playout(200)',b'new Playout(120)').replace(b'buffer 200 ms',b'buffer 120 ms')
    elif self.path=='/stats':body=json.dumps(snapshot()).encode();mime='application/json'
    elif self.path.split('?')[0]=='/logs.zip':
     try:target,body,summary=make_bundle()
@@ -172,7 +184,8 @@ def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,s
     if phase not in ('statico','cammino','menu','centro','battaglia','ripresa'):self.send_error(400);return
     with lock:stats['phases'].append(dict(phase=phase,seconds=round(time.monotonic()-started,3),valid_frames=stats['valid_frames']))
    elif self.path=='/resync':
-    if unified and serial:serial.write(b'RESYNC\n')
+    if hasattr(parser,'outgoing'):parser.reset()
+    elif unified and serial:serial.write(b'RESYNC\n')
    else:stop.set()
    self.send_response(200);self.end_headers()
  try:
@@ -188,18 +201,23 @@ def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,s
     from stream_parser import StreamParser
     try:rom=rom_cache.load()
     except rom_cache.RomCacheError as exc:raise RuntimeError('Cache ROM non valida: %s. Cancella runtime/cache e ripeti la copia dalla cartuccia.'%exc)
-    parser=StreamParser(GraphicsSnapshot(),rom=rom)
+    if replica and rom is not None:
+     from replica_stream import ReplicaParser
+     print('Preparo la copia del gioco sul PC...',flush=True);parser=ReplicaParser(rom)
+    else:parser=StreamParser(GraphicsSnapshot(),rom=rom)
+    rom_missing_for_replica=rom is None
     # Every packet received, also the ticks later dropped while the page waited: what happens during a scene load.
     packets=(folder/'pacchetti.jsonl').open('w',encoding='utf-8',buffering=1)
     def packet_log(entry):
      entry['s']=round(time.monotonic()-started,3);packets.write(json.dumps(entry,separators=(',',':'))+chr(10))
-    parser.packet_log=packet_log
+    if not hasattr(parser,'outgoing'):parser.packet_log=packet_log
     # Block contents already seen in earlier sessions, and the graphics the game unpacks from the cartridge: a block
     # the GBA announces by hash is shown from these without waiting for its data.
     store_path=Path(rom_cache.DEFAULT).with_name('blocchi-visti-2.bin');store_path.parent.mkdir(parents=True,exist_ok=True)
-    try:parser.load_store(store_path)
-    except Exception:pass
-    if rom is not None:
+    if not hasattr(parser,'outgoing'):
+     try:parser.load_store(store_path)
+     except Exception:pass
+    if rom is not None and not hasattr(parser,'outgoing'):
      def index_rom():
       import rom_blocks
       try:parser.fade_solver=rom_blocks.fade_solver();parser.raw_index=rom_blocks.build_raw(rom);parser.rom_index=rom_blocks.build(rom)
@@ -215,7 +233,7 @@ def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,s
   serial=Serial(ports[0],read_timeout=5) if unified else Serial(ports[0]);time.sleep(.4)
   if unified and not resume:
    from unified_boot import boot
-   boot(serial,folder,baseline=baseline,stable=stable)
+   boot(serial,folder,baseline=baseline,stable=stable,replica=replica)
   serial.write(b'START\n')
   if unified:
    from buffered_serial import BufferedSerial
@@ -241,6 +259,7 @@ def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,s
   elif renderer:renderer.close()
   events.close()
   if packets:packets.close()
+  if hasattr(parser,'outgoing') and (worker is None or not worker.is_alive()):parser.close()
   r=snapshot();r['has_verified_frames']=r['valid_frames']>0
   r['stopped_cleanly']=not r['error'] and (worker is None or not worker.is_alive())
   if r['stopped_cleanly']:r['status']='STOPPED'

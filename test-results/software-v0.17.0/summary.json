@@ -1,0 +1,183 @@
+{
+ "resident": "0.17.0",
+ "package": "0.17.0",
+ "pico": "0.8.1",
+ "date": "2026-12-30",
+ "scope": "Software only, never on a console. The real resident runs inside the emulated game (mGBA); its wire is decoded by the released PC receiver, which runs the replica; every published picture is compared pixel by pixel with the emulated console's own. Cable, electrical timing, the physical Pico, USB and the physical console are not covered; both sides are the same emulator, so differences between mGBA and a real GBA do not show here.",
+ "tool": "tools/replica_bench.py",
+ "fields": "wrong_pictures: pictures with any pixel different; missing_pictures: frames never shown after the first synchronisation; game_held: frames the game was stopped for a synchronisation (the first is the one at SELECT+L+R); mash: random play",
+ "runs": [
+  {
+   "scenario": "surf",
+   "pictures": 1395,
+   "wrong_pictures": 1,
+   "missing_pictures": 0,
+   "game_held": [
+    102
+   ],
+   "words_per_frame": 163.1,
+   "replica_lost": 0,
+   "replica_slower": 0,
+   "replica_faster": 2,
+   "pages_compared": 40967,
+   "pages_different": 4,
+   "audits": 1
+  },
+  {
+   "scenario": "battle",
+   "pictures": 1413,
+   "wrong_pictures": 1,
+   "missing_pictures": 0,
+   "game_held": [
+    84
+   ],
+   "words_per_frame": 161.4,
+   "replica_lost": 0,
+   "replica_slower": 0,
+   "replica_faster": 2,
+   "pages_compared": 44258,
+   "pages_different": 4,
+   "audits": 1
+  },
+  {
+   "scenario": "mash",
+   "pictures": 3869,
+   "wrong_pictures": 104,
+   "missing_pictures": 0,
+   "game_held": [
+    124
+   ],
+   "words_per_frame": 136.7,
+   "replica_lost": 0,
+   "replica_slower": 0,
+   "replica_faster": 84,
+   "pages_compared": 93844,
+   "pages_different": 34,
+   "audits": 1
+  },
+  {
+   "scenario": "mash",
+   "pictures": 3916,
+   "wrong_pictures": 1,
+   "missing_pictures": 0,
+   "game_held": [
+    82
+   ],
+   "words_per_frame": 140.1,
+   "replica_lost": 0,
+   "replica_slower": 30,
+   "replica_faster": 1,
+   "pages_compared": 114087,
+   "pages_different": 6,
+   "audits": 1
+  },
+  {
+   "scenario": "mash",
+   "pictures": 3871,
+   "wrong_pictures": 78,
+   "missing_pictures": 0,
+   "game_held": [
+    124
+   ],
+   "words_per_frame": 150.9,
+   "replica_lost": 0,
+   "replica_slower": 0,
+   "replica_faster": 11,
+   "pages_compared": 117944,
+   "pages_different": 16,
+   "audits": 1
+  },
+  {
+   "scenario": "prebattle",
+   "pictures": 1368,
+   "wrong_pictures": 38,
+   "missing_pictures": 0,
+   "game_held": [
+    126
+   ],
+   "words_per_frame": 180.8,
+   "replica_lost": 0,
+   "replica_slower": 0,
+   "replica_faster": 3,
+   "pages_compared": 42798,
+   "pages_different": 4,
+   "audits": 1
+  },
+  {
+   "scenario": "mash",
+   "pictures": 3913,
+   "wrong_pictures": 138,
+   "missing_pictures": 0,
+   "game_held": [
+    84
+   ],
+   "words_per_frame": 128.6,
+   "replica_lost": 0,
+   "replica_slower": 0,
+   "replica_faster": 104,
+   "pages_compared": 91213,
+   "pages_different": 254,
+   "audits": 1
+  },
+  {
+   "scenario": "mash",
+   "pictures": 3916,
+   "wrong_pictures": 40,
+   "missing_pictures": 0,
+   "game_held": [
+    82
+   ],
+   "words_per_frame": 125.5,
+   "replica_lost": 0,
+   "replica_slower": 1,
+   "replica_faster": 74,
+   "pages_compared": 87313,
+   "pages_different": 41,
+   "audits": 1
+  },
+  {
+   "scenario": "mash",
+   "pictures": 3895,
+   "wrong_pictures": 40,
+   "missing_pictures": 0,
+   "game_held": [
+    102
+   ],
+   "words_per_frame": 143.8,
+   "replica_lost": 0,
+   "replica_slower": 1,
+   "replica_faster": 11,
+   "pages_compared": 116415,
+   "pages_different": 9,
+   "audits": 1
+  },
+  {
+   "scenario": "mash",
+   "pictures": 3916,
+   "wrong_pictures": 4,
+   "missing_pictures": 0,
+   "game_held": [
+    82
+   ],
+   "words_per_frame": 142.6,
+   "replica_lost": 0,
+   "replica_slower": 0,
+   "replica_faster": 5,
+   "pages_compared": 118537,
+   "pages_different": 7,
+   "audits": 1
+  }
+ ],
+ "viewer_and_page": {
+  "tool": "tools/replica_demo.py",
+  "received_fps": 59.8,
+  "page_playout_fps": 58.75,
+  "note": "page driven by a timer, browser pane hidden; not a measure of perceived smoothness"
+ },
+ "resident_inside_the_game": {
+  "save_integrity": "ok",
+  "scene_entry": "ok",
+  "battle_transition": "ok",
+  "loader_boot": "ok"
+ }
+}

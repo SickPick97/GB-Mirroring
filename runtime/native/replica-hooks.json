@@ -1,0 +1,51 @@
+{
+  "source": "firmware/emerald-replica/rom_hooks.S",
+  "source_sha256": "1b406f38416ce55240be43b680d1042ba51a8e250a519e66412a2cca7597a8ae",
+  "scope": "Project code added to the PC's in-memory cartridge copy; no game content",
+  "base": 150994944,
+  "code": "334a918b012081439183324b1860918b4908fcd35968002905d000215960918b81439183f3e7002119607047294bd86800280fd02848008840080bd3274a10681969884206d1224a116a106a8842fcd00020d860214a116821484843214940181060214a116801311160000c7047c04618488068002819d110b51c4800781c49002808471348806800280fd110b5104c20691849002808470e488068002805d110b50b4c60691449002808477047c04612490a8802804a8842808a888280ca88c2807047034a5369002bfcd100207047c022000380cf030200020004805d00036d4ec64173600000c0490202fc300003410700081d0800084d08000898cf0302",
+  "sites": [
+    {
+      "name": "wait_hook",
+      "address": 134219948,
+      "original": "2e9fe88bab6578378a921ebf2fc685276eb9a159f62181577dea13f27cc2d828",
+      "jump": "0048004701000009"
+    },
+    {
+      "name": "random_hook",
+      "address": 134673868,
+      "original": "0029d870a1d306a6a900f8a087ebe1543ad8ed64a821648ee3dbb8322f45df98",
+      "jump": "004800472d000009"
+    },
+    {
+      "name": "vblank_hook",
+      "address": 134219576,
+      "original": "2bb5ece0aad665145b686a126d5ae3321975899c775aea3ddd639e3837bf0c93",
+      "jump": "0048004771000009"
+    },
+    {
+      "name": "hblank_hook",
+      "address": 134219796,
+      "original": "1880e33c41c1d8e55b3fd8db7a1414f90d4f2f4610a2cca0db92fbaf396dd090",
+      "jump": "0048004785000009"
+    },
+    {
+      "name": "vcount_hook",
+      "address": 134219844,
+      "original": "f992141bfb47ff7ccc956c3badf5450381bacc60da2f59a6c3424e59607b4c40",
+      "jump": "0048004799000009"
+    },
+    {
+      "name": "rtc_hook",
+      "address": 134410988,
+      "original": "6490372d831aa0ea1cb18ee5f51d7e988eba83f50e417b94f8a124e1672136d5",
+      "jump": "00490847b1000009"
+    },
+    {
+      "name": "flash_hook",
+      "address": 137243740,
+      "original": "aac134ccb45dcfbd06dcbd62a138cda70503e2b190f35679da547c072dba22ab",
+      "jump": "00480047c5000009"
+    }
+  ]
+}

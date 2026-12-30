@@ -1,0 +1,7 @@
+{
+  "source": "native/replica/replica.c",
+  "sha256": "89f97d9f1b78e920373126a9027b3fb0cd16e4e1aa39f9d23b17800447e6e38e",
+  "source_sha256": "36f7ed025d6c76b6c806870b54a7656c63b3f7e082b4e5e3142e1a14aa766467",
+  "architecture": "Windows x64; zig cc (clang), static",
+  "scope": "Memory page hashes; no game content."
+}

@@ -31,8 +31,8 @@ class LoaderBoot(unittest.TestCase):
   self.assertEqual(image[:4]+image[8:],blob[:4]+blob[8:],'resident not copied intact')
   self.assertEqual(struct.unpack('<I',u.mem_read(0x03007ffc,4))[0],0x0203cf80,'interrupt vector not pointed at the resident')
   self.assertEqual(struct.unpack('<I',u.mem_read(0x0203cf84,4))[0],0x03002750,'original handler not saved')
-  table=elf_symbols((RESIDENT/'resident.elf').read_bytes())['hashes'][0]
+  symbols=elf_symbols((RESIDENT/'resident.elf').read_bytes());table=symbols['hashes' if 'hashes' in symbols else 'packet'][0]   # 0.17: the packet buffer
   stage=(RESIDENT/'stage.bin').read_bytes()
-  self.assertEqual(bytes(u.mem_read(table,len(stage))),stage,'boot stage not placed in the hash table')
-  self.assertGreater(table,0x0203cf80+len(blob)-1,'hash table overlaps the loaded image')
+  self.assertEqual(bytes(u.mem_read(table,len(stage))),stage,'boot stage not in its place')
+  self.assertGreater(table,0x0203cf80+len(blob)-1,'boot stage overlaps the loaded image')
 if __name__=='__main__':unittest.main()

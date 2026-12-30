@@ -1,5 +1,22 @@
 # Storico
 
+## 0.17.0 - Il PC esegue la stessa partita: immagine intera a ogni frame, mosse ed effetti compresi
+
+**Mai provata su console.** Tutte le misure sono in emulazione (`tools/replica_bench.py`, riepilogo in `test-results/software-v0.17.0`). Su **S** resta il programma stabile 0.13.0, su **P** lo 0.16.0.
+
+- **Perche le mosse si vedevano rotte.** Dai log della console il collegamento porta circa 75-80 parole per frame in lotta e 165-180 camminando; una mossa ne cambia da 20 a 50 volte tante. Inoltre gli effetti riga per riga (onde, tremolii, sfondi delle mosse) non venivano trasmessi. Nessuna compressione colma quella distanza: inviare la grafica era la strada sbagliata.
+- **Nuovo metodo.** Il GBA non invia piu immagini. A ogni VBlank dice cosa e entrato nel gioco: tasti, generatore casuale, orologio, e se il gioco aveva finito il frame. Il PC esegue la copia della *tua* cartuccia (gia presente in `runtime/cache`) con la libreria mGBA gia nel pacchetto, un frame per ogni frame della console, e disegna l immagine completa.
+- **La console resta la verita.** Il GBA invia a rotazione l hash delle sue 372 pagine di memoria (EWRAM, IWRAM, VRAM, tavolozze, oggetti); se una pagina del PC e diversa il PC la chiede e la sostituisce. Il driver audio non si ripara a pezzi (liste collegate): solo nelle sincronizzazioni complete.
+- **Sincronizzazione.** A SELECT + L + R il gioco si ferma una volta per circa 1,2-2 secondi mentre il PC allinea la memoria. Se il collegamento perde piu di 256 frame, o la copia si blocca, se ne fa un altra piu breve. Senza risposta dal PC il gioco riparte da solo dopo circa mezzo secondo.
+- Un buco nei dati fino a 256 frame viene richiesto e recuperato: nessun frame saltato.
+- La copia non puo scrivere salvataggi: gli accessi alla memoria flash sono sostituiti nella sola immagine in memoria del PC. Sulla console il salvataggio e quello del gioco; in emulazione e identico con e senza residente (`test_save_integrity.py`).
+- **Pico 0.8.1 necessario** (lo stesso UF2 della 0.14.1/0.16.0): senza la sua risposta lunga la 0.17.0 non si sincronizza. Con lo 0.7.0 scegliere S.
+- Pagina: stato "Risincronizzo", buffer 120 ms. Launcher: INVIO = 0.17.0, S = 0.13.0, P = 0.16.0, R riprende l ultimo programma caricato, B = 0.11.0.
+- Misure in emulazione, immagini diverse anche per un solo pixel / immagini mancanti: lotta 1 / 0 su 1413, surf 1 / 0 su 1395, inizio lotta 38 / 0 su 1368 (strisce della transizione spostate di un frame); gioco casuale 1-138 / 0 su circa 3900. Prima sincronizzazione 82-126 frame.
+- Trovato durante le prove: in lotta il gioco estrae due numeri casuali per VBlank, non uno; il valore viene ora letto prima del gestore del gioco. Senza, la copia ogni tanto si perdeva durante le mosse.
+- Trovato nei log locali: la 0.16.0 **e** stata eseguita sulla console il 2026-10-12 (`test-results/hardware-v0.16.0`): 1996 tick, 56% con blocchi ancora in coda, dati fermi durante una lotta. La risposta del Pico 0.8.1 arriva al GBA. Le note della 0.16.0 qui sotto, scritte prima, dicono "nessuna prova fisica".
+- Limiti: solo Smeraldo italiano BPEI rev. 0; audio non trasmesso; con cavo collegato ad altri giocatori non funziona (la porta Link e occupata dallo streaming); se la console reale e l emulatore divergono in modi che il banco non puo mostrare, si vedranno pagine corrette in ritardo o altre brevi pause.
+
 ## 0.16.0 - Programma GBA nuovo: cambi di scena in meta tempo, dissolvenze calcolate, nessun rallentamento del gioco
 
 Nessuna prova fisica: l utente ha chiesto di non provare piu sulla console. Tutto e stato misurato su due banchi software (vedi sotto e `test-results/software-v0.16.0`). La linea stabile (programma GBA 0.13.0) resta nel pacchetto: all avvio **S** carica quella.

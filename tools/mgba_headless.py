@@ -11,10 +11,14 @@ class Game(C.Structure):
  _fields_=[('path',C.c_char_p),('data',C.c_void_p),('size',C.c_size_t),('meta',C.c_char_p)]
 class Core:
  def __init__(self,dll,rom):
-  self.lib=C.CDLL(str(Path(dll).resolve()));self.frame=None;self.pixel_format=0;self.keys=0
+  self.lib=C.CDLL(str(Path(dll).resolve()));self.frame=None;self.pixel_format=0;self.keys=0;self.memories={}
   def env(cmd,p):
    if cmd==10:self.pixel_format=C.cast(p,C.POINTER(C.c_uint))[0];return self.pixel_format in (0,1,2)
    if cmd==3:C.cast(p,C.POINTER(C.c_bool))[0]=True;return True
+   if cmd==65572:
+    # the emulated memories themselves: address -> pointer
+    n=C.cast(p,C.POINTER(C.c_uint))[2];d=C.cast(C.cast(p,C.POINTER(C.c_void_p))[0],C.POINTER(C.c_size_t))
+    self.memories={d[8*i+3]:(d[8*i+1],d[8*i+6]) for i in range(n)};return True
    if cmd==17:C.cast(p,C.POINTER(C.c_bool))[0]=False;return True
    return False
   def video(p,w,h,pitch):

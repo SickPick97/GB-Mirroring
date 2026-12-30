@@ -42,9 +42,10 @@ class BootTransport:
   if self.worker and self.worker.is_alive():raise RuntimeError('Lettore multiboot non terminato')
   self.worker=None
 
-def boot(serial,folder,baseline=False,stable=False):
+def boot(serial,folder,baseline=False,stable=False,replica=False):
+ # 0.17.0: keys, timing and memory hashes for the copy of the game on the PC (replica_stream.py)
  # 0.16.0: announcements, fades, sending inside the adapter probe; 0.13.0: the stable line (PC side 0.15.4 or later)
- version="0.11.0" if baseline else "0.13.0" if stable else "0.16.0"
+ version="0.11.0" if baseline else "0.13.0" if stable else "0.17.0" if replica else "0.16.0"
  sys.path.insert(0,str(ROOT/'vendor/celio_transport'));from mb_multi import Multiboot
  data=(ROOT/('dist/gbmirroring-emerald-v'+version+'.gba')).read_bytes()
  expected=json.loads((ROOT/('dist/verifica-emerald-v'+version+'.json')).read_text())['sha256']

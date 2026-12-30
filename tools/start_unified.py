@@ -14,9 +14,13 @@ if __name__=='__main__':
   try:
    from check_portable import main as check
    check()
-   print('Pico: firmware UNIFIED 0.8.1 (dist/gbmirroring-unified-v0.8.1.uf2). Se il Pico ha ancora lo 0.7.0 scegli S (programma stabile 0.13.0).')
-   answer=input('INVIO per multiboot 0.16.0 (GBA acceso SENZA cartuccia); S per il residente stabile 0.13.0; R per riprendere; B per la baseline 0.11.0: ').strip().lower()
-   if answer not in ('','r','b','s'):raise SystemExit('Scelta non riconosciuta; nessun trasferimento avviato.')
-   result=main(emerald=True,unified=True,resume=answer=='r',log_path=log_path,baseline=answer=='b',stable=answer=='s')
+   print('Pico: firmware UNIFIED 0.8.1 (dist/gbmirroring-unified-v0.8.1.uf2), necessario per il programma 0.17.0. Con lo 0.7.0 scegli S (stabile 0.13.0).')
+   answer=input('INVIO per multiboot 0.17.0 (GBA acceso SENZA cartuccia); S per il residente stabile 0.13.0; P per il precedente 0.16.0; R per riprendere; B per la baseline 0.11.0: ').strip().lower()
+   if answer not in ('','r','b','s','p'):raise SystemExit('Scelta non riconosciuta; nessun trasferimento avviato.')
+   # R goes on with the program loaded last: the PC side is a different one for each
+   last=folder/'ultimo-programma.txt';program=answer
+   if answer=='r':program=last.read_text().strip() if last.is_file() else ''
+   else:last.write_text(answer)
+   result=main(emerald=True,unified=True,resume=answer=='r',log_path=log_path,baseline=program=='b',stable=program=='s',replica=program=='')
   finally:sys.stdout=original
  sys.exit(result)

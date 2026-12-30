@@ -1,0 +1,7 @@
+{
+  "status": "Experimental; hardware untested",
+  "sha256": "f37fa16abaaa28af9318520c8ae39501fb97eb994d77c71fe85802d4ae7a145e",
+  "bytes": 7776,
+  "resident_bytes": 4064,
+  "scope": "Italian BPEI; stream 0.17.0: keys, frame timing and memory page hashes for the replica on the PC; hardware performance unverified"
+}

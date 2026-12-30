@@ -1,0 +1,15 @@
+{
+ "resident": "0.16.0",
+ "pico": "0.8.1",
+ "session": "2026-10-12 21:19",
+ "scope": "Physical console; log found locally on 2026-12-30, no comment from the user recorded",
+ "ticks_received": 1996,
+ "changed_images": 1561,
+ "browser_presented": 1946,
+ "last_game_frame": 3807,
+ "frames_not_received": 163,
+ "frames_with_blocks_pending": "56%",
+ "packet_errors": 0,
+ "pico_answer_received_by_gba": true,
+ "end": "data stopped at game frame 3807 during a battle; cause unknown"
+}
