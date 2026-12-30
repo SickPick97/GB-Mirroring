@@ -6,7 +6,7 @@
 
 All avvio: **INVIO** carica il programma nuovo 0.17.0; **S** quello stabile 0.13.0; **P** il precedente 0.16.0, con lo stesso Pico e la stessa pagina. Se la 0.17.0 dovesse dare problemi, spegni il GBA, riavvia il BAT e scegli S: non serve cambiare cartella ne firmware.
 
-**Questa versione non e stata provata sulla console.** E stata misurata con il residente vero dentro il gioco emulato e il ricevitore vero del PC, immagine per immagine; cavo, Pico e browser non fanno parte di quelle prove. Il pulsante **Scarica log** crea un unico file da inviarmi. **Salvataggio:** il residente non legge ne scrive la memoria di salvataggio; il test in emulazione scrive un salvataggio identico. Per sicurezza tieni comunque una copia del tuo `.sav`.
+**Provata sulla console il 2026-12-30:** 58 minuti di gioco senza un frame mancante, a velocita piena. Il pulsante **Scarica log** crea un unico file da inviarmi. **Salvataggio:** il residente non legge ne scrive la memoria di salvataggio; il test in emulazione scrive un salvataggio identico. Per sicurezza tieni comunque una copia del tuo `.sav`.
 
 ## Prima volta: copia della cartuccia
 

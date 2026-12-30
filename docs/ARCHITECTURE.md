@@ -34,7 +34,7 @@ Keep versioned binaries immutable. The current package contains resident 0.17.0 
 
 ## Roadmap
 
-Resident 0.17.0 needs a physical session: real console timing against the emulator, and the length of the first pause. Sound could come from the same copy of the game. The paragraph below refers to the graphics streams.
+Resident 0.17.0 was confirmed on a physical console on 2026-12-30 (58 minutes, no missing frame). Sound could come from the same copy of the game. The paragraph below refers to the graphics streams.
 
 The 0.12.0 stream is verified only in software: with an emulated game and the real resident code it publishes one frame per VBlank while standing, walking and running, and the emulated main loop of the game keeps its pace within about one frame per twenty seconds of the unmodified game. A physical test has not been recorded. Known limits: scene loads (leaving a menu, entering a building) still send new tile data at about one block per VBlank and take seconds; running scrolls the map faster than the budget can always follow; scanline effects are incomplete. Planned direction: identify decompressed graphics from the cartridge image so scene loads become references, and finer map-column patches. Other game profiles and cooperative-project integration are future work, not current features.
 

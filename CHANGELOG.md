@@ -2,7 +2,7 @@
 
 ## 0.17.0 - Il PC esegue la stessa partita: immagine intera a ogni frame, mosse ed effetti compresi
 
-**Mai provata su console.** Tutte le misure sono in emulazione (`tools/replica_bench.py`, riepilogo in `test-results/software-v0.17.0`). Su **S** resta il programma stabile 0.13.0, su **P** lo 0.16.0.
+**Provata sulla console il 2026-12-30, dopo la pubblicazione: per l utente "funziona a meraviglia".** Due sessioni, 4,5 e 58 minuti: 223.172 frame ricevuti, nessuno mancante, 59,73 al secondo, una sola sincronizzazione per sessione (`test-results/hardware-v0.17.0`). Le misure qui sotto, fatte prima, sono in emulazione (`tools/replica_bench.py`, riepilogo in `test-results/software-v0.17.0`). Su **S** resta il programma stabile 0.13.0, su **P** lo 0.16.0.
 
 - **Perche le mosse si vedevano rotte.** Dai log della console il collegamento porta circa 75-80 parole per frame in lotta e 165-180 camminando; una mossa ne cambia da 20 a 50 volte tante. Inoltre gli effetti riga per riga (onde, tremolii, sfondi delle mosse) non venivano trasmessi. Nessuna compressione colma quella distanza: inviare la grafica era la strada sbagliata.
 - **Nuovo metodo.** Il GBA non invia piu immagini. A ogni VBlank dice cosa e entrato nel gioco: tasti, generatore casuale, orologio, e se il gioco aveva finito il frame. Il PC esegue la copia della *tua* cartuccia (gia presente in `runtime/cache`) con la libreria mGBA gia nel pacchetto, un frame per ogni frame della console, e disegna l immagine completa.

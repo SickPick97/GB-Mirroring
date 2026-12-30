@@ -1,0 +1,58 @@
+{
+ "resident": "0.17.0",
+ "package": "0.17.0",
+ "pico": "0.8.1",
+ "date": "2026-12-30",
+ "scope": "Physical GBA SP, Italian Emerald, real cable, Pico and USB. Numbers from the PC logs; the user's judgement is by eye.",
+ "user_judgement": "wow, funziona a meraviglia",
+ "sessions": [
+  {
+   "start": "23:12",
+   "seconds_streamed": 271.1,
+   "frames_received": 16191,
+   "frames_missing": 0,
+   "frames_per_second": 59.73,
+   "longest_wait_ms": 78.2,
+   "packet_errors": 0,
+   "browser_presented": 15145,
+   "browser_dropped": 0,
+   "copy": {
+    "pages_compared": 484060,
+    "pages_different": 174,
+    "sound_different": 86,
+    "pages_repaired": 279,
+    "audits": 1,
+    "replica_lost": 0,
+    "history_requests": 0
+   },
+   "end": "USB read aborted (WinError 995), cause not recorded"
+  },
+  {
+   "start": "23:21",
+   "seconds_streamed": 3465.3,
+   "frames_received": 206981,
+   "frames_missing": 0,
+   "frames_per_second": 59.73,
+   "longest_wait_ms": 137.9,
+   "waits_over_120_ms": 9,
+   "packet_errors": 0,
+   "browser_presented": null,
+   "copy": {
+    "pages_compared": 6574543,
+    "pages_different": 21217,
+    "sound_different": 13920,
+    "pages_repaired": 622,
+    "audits": 1,
+    "replica_lost": 0,
+    "history_requests": 0
+   },
+   "end": "program closed without the final log; last periodic report used"
+  }
+ ],
+ "notes": [
+  "one full alignment per session, never a second one",
+  "in the second session the last page telemetry came from a hidden page: pictures shown by the browser not measured",
+  "most differing pages are the sound driver, which is only replaced in full alignments and does not affect the picture",
+  "which scenes were played is not recorded"
+ ]
+}
