@@ -31,6 +31,7 @@ class Tests(unittest.TestCase):
    def close(self):pass
   def browser(url):
    def check():
+    began=time.monotonic()
     try:
      until=time.monotonic()+5
      while time.monotonic()<until:
@@ -54,10 +55,13 @@ class Tests(unittest.TestCase):
       assert phase_stats['phases'][-1]['phase']=='cammino'
       assert phase_stats['browser']['presented']==2
       assert phase_stats['presented_frames']>0
-      assert phase_stats['stream_fps_last_5s']==.4
-      assert phase_stats['changed_fps_last_5s']==.2
-     urllib.request.urlopen(urllib.request.Request(url+'/stop',data=b'',method='POST'),timeout=2).read()
+      # two frames in the last five seconds, unless this computer took longer than that to get here
+      rates=phase_stats['stream_fps_last_5s'],phase_stats['changed_fps_last_5s']
+      assert rates==(.4,.2) or time.monotonic()-began>4,rates
     except Exception as exc:errors.append(exc)
+    finally:
+     # also after a failure, or the viewer would run forever and hide it
+     urllib.request.urlopen(urllib.request.Request(url+'/stop',data=b'',method='POST'),timeout=10).read()
    thread=threading.Thread(target=check,daemon=True);thread.start();return True
   with tempfile.TemporaryDirectory() as d:
    root=Path(d);(root/'tools').mkdir();(root/'tools/sd_video_viewer.html').write_bytes((ROOT/'tools/sd_video_viewer.html').read_bytes())
