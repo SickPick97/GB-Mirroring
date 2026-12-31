@@ -17,13 +17,13 @@ def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,s
  stats=dict(changed_images=0,resync_requests=0,status='WAITING',valid_frames=0,sequence_gaps=0,duplicates=0,bytes_received=0,codec=None,error=None,scope='Experimental Italian Emerald graphics. Scanline effects incomplete; no UVC.' if emerald else 'Homebrew VRAM over software SD/SC. No cartridge or UVC support.')
  rom_missing_for_replica=False;raw_tail=bytearray();render_queue=queue.Queue(64);render_thread=None;hub=FrameHub()
  stats.update(presented_frames=0,render_drops=0,render_peak_ms=0,phases=[])
- def present(seq,pixels,game_frame=0):
-  nonlocal last_pixels
+ def present(seq,pixels,game_frame=0,sound=b''):
+  nonlocal last_pixels,last_sound
   with lock:
    now=time.monotonic();presentations.append(now)
    if pixels!=last_pixels:stats['changed_images']+=1;last_pixels=pixels;changes.append(now)
-   latest[0]=(seq,pixels);stats['presented_frames']+=1
-  if emerald:hub.publish(seq,game_frame,pixels)
+   last_sound=sound;latest[0]=(seq,pixels);stats['presented_frames']+=1
+  if emerald:hub.publish(seq,game_frame,pixels,sound)
  def render_loop():
   try:
    while not stop.is_set() or not render_queue.empty():
@@ -35,7 +35,7 @@ def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,s
   except Exception as exc:
    with lock:stats['error']='Renderer: '+str(exc)
    stop.set()
- started=time.monotonic();previous=None;last_pixels=None;events=(folder/'frames.jsonl').open('w',encoding='utf-8');serial=None;server=None;worker=None;renderer=None;packets=None
+ started=time.monotonic();previous=None;last_pixels=None;last_sound=b'';events=(folder/'frames.jsonl').open('w',encoding='utf-8');serial=None;server=None;worker=None;renderer=None;packets=None
  def snapshot():
   with lock:
    now=time.monotonic()
@@ -45,6 +45,8 @@ def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,s
    stats.update(stream_fps_last_5s=round(len(arrivals)/5,2),presented_fps_last_5s=round(len(presentations)/5,2),changed_fps_last_5s=round(len(changes)/5,2))
    # 0.13 bulk packets use sequence numbers without producing an image: real losses are the parser's delta misses
    if hasattr(parser,"bulk_packets"):stats["sequence_gaps"]=parser.delta_misses
+   # what the PC is playing right now: tells a silent game from a page that does not play
+   if last_sound:stats['sound_peak']=max(map(abs,struct.unpack('<%dh'%(len(last_sound)//2),last_sound)))
    return dict(stats,held_ticks=len(getattr(parser,"held",()) or ()),**(dict(replica=parser.report()) if hasattr(parser,'report') else {}),usb_queue_peak_lag_ms=round(getattr(serial,"peak_lag_ms",0),2),unique_fps_last_5s=round(len(arrivals)/5,2),bit_resyncs=getattr(parser,"bit_resyncs",0),delta_reference_misses=parser.delta_misses,crc_errors=parser.bad_frames,repaired_payloads=getattr(parser,"repaired_payloads",0),repaired_headers=getattr(parser,"repaired_headers",0),payload_crc_errors=getattr(parser,"payload_crc_errors",0),transaction_errors=getattr(parser,"transaction_errors",0),last_validation_error=getattr(parser,"last_error",None),header_errors=parser.bad_headers,discarded_bytes=parser.discarded,elapsed_seconds=round(now-started,1))
  def make_bundle(notes=''):
   """One zip with every log of the session, written next to the reports and ready to send."""
@@ -109,13 +111,14 @@ def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,s
      if hasattr(parser,'outgoing') and not parser.synced and parser.packets:
       with lock:stats['status']='SINCRONIZZO CON IL GBA...'
      for seq,pixels,wire_bytes,codec,metadata in decoded:
+      sound=metadata.pop('sound',b'')
       with lock:
        if previous==seq:stats['duplicates']+=1;continue
        if previous is not None and seq!=((previous+1)&0xffffffff):stats['sequence_gaps']+=1
        received_valid=True
        stats['gba']=metadata
        previous=seq;stats['valid_frames']+=1;stats['status']='STREAMING';stats['codec']=('RAW','RLE16','DELTA-RLE16','BLOCKS','GRAPHICS')[codec];arrivals.append(now)
-      if hasattr(parser,'outgoing'):present(seq,pixels,metadata['game_frame'])
+      if hasattr(parser,'outgoing'):present(seq,pixels,metadata['game_frame'],sound)
       elif emerald:
        item=(seq,pixels,metadata.get('end_game_frame',metadata.get('game_frame',seq)),metadata.pop('raster',None))
        try:render_queue.put_nowait(item)
@@ -146,11 +149,11 @@ def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,s
   def log_message(self,*args):pass
   def do_GET(self):
    if self.path=='/stream' and emerald:websocket(self,hub,stop);return
-   if self.path=='/playout.js':body=(ROOT/'tools/playout.js').read_bytes();mime='text/javascript; charset=utf-8'
+   if self.path in ('/playout.js','/sound.js'):body=(ROOT/('tools'+self.path)).read_bytes();mime='text/javascript; charset=utf-8'
    elif self.path.split('?')[0]=='/':
     body=(ROOT/('tools/emerald_viewer.html' if emerald else 'tools/sd_video_viewer.html')).read_bytes();mime='text/html; charset=utf-8'
     # every frame arrives at its own time with the replica: a shorter buffer is enough
-    if replica:body=body.replace(b'new Playout(200)',b'new Playout(120)').replace(b'buffer 200 ms',b'buffer 120 ms')
+    if replica:body=body.replace(b'new Playout(200)',b'new Playout(120)')
    elif self.path=='/stats':body=json.dumps(snapshot()).encode();mime='application/json'
    elif self.path.split('?')[0]=='/logs.zip':
     try:target,body,summary=make_bundle()
@@ -173,7 +176,9 @@ def main(emerald=False,unified=False,resume=False,log_path=None,baseline=False,s
      if not 0<n<=1024:raise ValueError('size')
      report=json.loads(self.rfile.read(n))
      allowed=('presented','dropped','resets','queued','fps','late_ms','hidden')
-     if set(report)!=set(allowed) or any(type(v) not in (int,float,bool) or not 0<=v<=1e12 for v in report.values()):raise ValueError('telemetry')
+     # the page's sound: milliseconds ready, times it ran out, times it moved, speed in millionths of the nominal one
+     sound=('sound_ms','sound_gaps','sound_jumps','sound_ppm')
+     if set(report) not in (set(allowed),set(allowed+sound)) or any(type(v) not in (int,float,bool) or not 0<=v<=1e12 for v in report.values()):raise ValueError('telemetry')
     except (ValueError,TypeError):self.send_error(400);return
     with lock:stats['browser']=dict(report,received_seconds=round(time.monotonic()-started,3))
    elif self.path=='/phase':

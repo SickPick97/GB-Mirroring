@@ -46,7 +46,8 @@ class Tests(unittest.TestCase):
      if emerald:
       assert b'canvas' in urllib.request.urlopen(url+'/?clean=1',timeout=2).read()
       assert b'class Playout' in urllib.request.urlopen(url+'/playout.js',timeout=2).read()
-      telemetry=dict(presented=2,dropped=0,resets=0,queued=0,fps=.4,late_ms=1,hidden=False)
+      assert b'class SoundRing' in urllib.request.urlopen(url+'/sound.js',timeout=2).read()
+      telemetry=dict(sound_ms=90,sound_gaps=0,sound_jumps=0,sound_ppm=1000000,presented=2,dropped=0,resets=0,queued=0,fps=.4,late_ms=1,hidden=False)
       urllib.request.urlopen(urllib.request.Request(url+'/presentation',data=json.dumps(telemetry).encode(),method='POST'),timeout=2).read()
       urllib.request.urlopen(urllib.request.Request(url+'/phase',data=b'cammino',method='POST'),timeout=2).read()
       phase_stats=json.loads(urllib.request.urlopen(url+'/stats',timeout=2).read())
@@ -61,7 +62,7 @@ class Tests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d:
    root=Path(d);(root/'tools').mkdir();(root/'tools/sd_video_viewer.html').write_bytes((ROOT/'tools/sd_video_viewer.html').read_bytes())
    (root/'tools/emerald_viewer.html').write_bytes((ROOT/'tools/emerald_viewer.html').read_bytes())
-   (root/'tools/playout.js').write_bytes((ROOT/'tools/playout.js').read_bytes())
+   [(root/'tools'/n).write_bytes((ROOT/'tools'/n).read_bytes()) for n in ('playout.js','sound.js')]
    result=type('Result',(),{'stdout':'GBMirroring (COM99)'})()
    with patch.object(viewer,'ROOT',root),patch.object(viewer,'Serial',FakeSerial),patch.object(viewer.subprocess,'run',return_value=result),patch.object(viewer.webbrowser,'open',side_effect=browser),patch('unified_boot.boot') as boot_mock:
     self.assertEqual(viewer.main(emerald,unified=unified),0)

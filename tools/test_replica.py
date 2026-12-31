@@ -21,7 +21,7 @@ def shifted(data,bits):
     return struct.pack('<%dH'%(len(b)//16),*(int(b[i:i+16],2) for i in range(0,len(b),16)))
 class FakeReplica:
     """A copy of the game that always does what the console did."""
-    extended=held=0
+    extended=held=0;sound=b'\1\0\2\0'
     def __init__(self,count=100):self.count=count;self.waiting=True;self.ready=True;self.s=bytearray(400000);self.loads=[];self.lived=[]
     def step(self,e):
         if e.count!=self.count+2:raise ReplicaError('Out of step')
@@ -60,6 +60,10 @@ class Units(unittest.TestCase):
         self.assertEqual([(c,k,w) for c,k,w,_ in p.replica.lived],[(102,1,True),(103,2,False),(104,3,True)])
         # the generator is told after the handler's own draw: the replica is anchored to its value before it
         p.feed(packet(20,2,records(105,[0xc000],lcg(77))));self.assertEqual(p.replica.lived[-1][3],77)
+    def test_every_picture_brings_its_own_sound(self):
+        p=receiver();out=p.feed(packet(20,0,records(103,[0x8000,0x8000])));self.assertEqual([m['sound'] for _,_,_,_,m in out],[b'\1\0\2\0']*2)
+        from frame_hub import FrameHub
+        hub=FrameHub();hub.publish(7,9,bytes(76800),b'abcd');data=hub.next(0,0)[1];self.assertEqual((data[:8],data[8:76808],data[76808:]),(struct.pack('<II',7,9),bytes(76800),b'abcd'))
     def test_missing_records_are_asked_again_not_skipped(self):
         p=receiver();p.feed(packet(20,0,records(102,[0x8000])));p.feed(packet(20,5,records(120,[0x8000]*3)))
         self.assertEqual(p.replica.count,101);w=request(p.outgoing);self.assertEqual((w[1],w[2]),(rs.HISTORY,103));self.assertIn(b'RESYNC\n',p.outgoing)
@@ -157,6 +161,24 @@ class Live(unittest.TestCase):
             with self.subTest(case=case[0]+case[1]):
                 self.assertIsInstance(r,dict,r);self.assertEqual(r['missing_pictures'],0,r);self.assertEqual(r['replica_lost'],0,r)
                 self.assertGreater(r['pictures'],case[0][2]-350,r);self.assertLessEqual(r['wrong_pictures'],case[2],r);self.assertLessEqual(len(r['game_held']),case[3],r);self.assertEqual(r['ring_overflows'],0)
+    def test_the_sound_is_the_consoles(self):
+        """Same length and, 31 ms by 31 ms, the same loudness: also with a replica slower than the console, whose extra
+        frames must not be heard. (tools/compare_sound.js compares the spectra; the waveforms differ in phase.)"""
+        import array,tempfile
+        cases=[('center','field',1200,()),('battle','battle',1200,('--waitcnt','4000')),('mash','field',2000,('--seed','29','--replica-waitcnt','4000')),('surf','surf',1200,('--delay','1'))]
+        def loudness(path):
+            a=array.array('h',path.read_bytes());left=a[::16];n=256;return len(a)//2,[(sum(v*v for v in left[i:i+n])/n)**.5 for i in range(0,len(left)-n,n)]
+        with tempfile.TemporaryDirectory() as folder:
+            def one(i):
+                scenario,state,frames,extra=cases[i];prefix=Path(folder)/str(i)
+                r=subprocess.run([sys.executable,str(ROOT/'tools/replica_bench.py'),'--scenario',scenario,'--state',str(ROOT/('build/motion/%s.state'%state)),'--frames',str(frames),'--sound',str(prefix),*extra],capture_output=True,text=True,timeout=300)
+                return [loudness(Path('%s-%s.raw'%(prefix,side))) for side in ('console','pc')] if r.returncode==0 else r.stderr[-800:]
+            with ThreadPoolExecutor(4) as pool:results=list(pool.map(one,range(len(cases))))
+        for case,r in zip(cases,results):
+            with self.subTest(case=case):
+                self.assertIsInstance(r,list,r);(n,a),(m,b)=r;self.assertLess(abs(n-m),64);self.assertGreater(max(a),1000,'silence')
+                a,b=a[4:],b[4:];apart=sum(abs(x-y) for x,y in zip(a,b))/sum(a);far=sum(abs(x-y)>.5*max(x,y,600) for x,y in zip(a,b))/len(a)
+                self.assertLess(apart,.2);self.assertLess(far,.05)
     def test_viewer_streams_the_emulated_console(self):
         """The released viewer and page, fed in real time in place of the USB port."""
         import re,shutil,time,urllib.request,socket
@@ -170,11 +192,11 @@ class Live(unittest.TestCase):
                 time.sleep(.5)
                 try:stats=json.load(urllib.request.urlopen(url+'/stats',timeout=2))
                 except OSError:self.assertIsNone(process.poll(),'the viewer ended')
-            page=urllib.request.urlopen(url+'/',timeout=2).read();picture=urllib.request.urlopen(url+'/frame',timeout=2).read()
+            page=urllib.request.urlopen(url+'/',timeout=2).read();picture=urllib.request.urlopen(url+'/frame',timeout=2).read();script=urllib.request.urlopen(url+'/sound.js',timeout=2).read()
             urllib.request.urlopen(urllib.request.Request(url+'/stop',data=b'',method='POST'),timeout=2).read()
             output=process.communicate(timeout=30)[0]
         finally:process.kill()
         folder=Path(re.search('Risultati salvati: (.*)',output).group(1));self.assertTrue(list(folder.glob('log-*.zip')));shutil.rmtree(folder)
         self.assertGreaterEqual(stats['valid_frames'],400);self.assertIsNone(stats['error']);self.assertTrue(stats['replica']['synced']);self.assertEqual(stats['sequence_gaps'],0)
-        self.assertGreater(stats['stream_fps_last_5s'],50);self.assertEqual(len(picture),76800);self.assertGreater(len(set(picture)),20);self.assertIn(b'new Playout(120)',page)
+        self.assertGreater(stats['stream_fps_last_5s'],50);self.assertEqual(len(picture),76800);self.assertGreater(len(set(picture)),20);self.assertIn(b'new Playout(120)',page);self.assertIn(b'new SoundPlayer()',page);self.assertIn(b'registerProcessor',script);self.assertGreater(stats['sound_peak'],0)
 if __name__=='__main__':unittest.main()

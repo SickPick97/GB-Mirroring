@@ -4,10 +4,11 @@ class FrameHub:
  def __init__(self,capacity=32):
   if capacity<1:raise ValueError('Frame capacity must be positive')
   self.frames=collections.deque(maxlen=capacity);self.condition=threading.Condition();self.closed=False;self.serial=0
- def publish(self,sequence,game_frame,pixels):
+ def publish(self,sequence,game_frame,pixels,sound=b''):
+  # sound: s16 stereo of the same frame, after the picture
   with self.condition:
    if self.closed:return
-   self.serial+=1;self.frames.append((self.serial,struct.pack('<II',sequence,game_frame)+pixels));self.condition.notify_all()
+   self.serial+=1;self.frames.append((self.serial,struct.pack('<II',sequence,game_frame)+pixels+sound));self.condition.notify_all()
  def next(self,after,timeout=1):
   with self.condition:
    self.condition.wait_for(lambda:self.closed or (self.frames and self.frames[-1][0]>after),timeout)

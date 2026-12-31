@@ -1,4 +1,4 @@
-# Avvio (programma GBA 0.17.0, pacchetto 0.17.0)
+# Avvio (programma GBA 0.17.0, pacchetto 0.18.0)
 
 [English quick start](docs/QUICKSTART.en.md). Pacchetto pronto, senza compilazione.
 
@@ -10,7 +10,7 @@ All avvio: **INVIO** carica il programma nuovo 0.17.0; **S** quello stabile 0.13
 
 ## Prima volta: copia della cartuccia
 
-1. Estrai tutto il pacchetto 0.17.0 in una nuova cartella scrivibile (la copia della cartuccia gia fatta si puo riusare: copia la cartella `runtime/cache` dal pacchetto precedente). Chiudi il vecchio BAT e la vecchia pagina.
+1. Estrai tutto il pacchetto 0.18.0 in una nuova cartella scrivibile (la copia della cartuccia gia fatta si puo riusare: copia la cartella `runtime/cache` dal pacchetto precedente). Chiudi il vecchio BAT e la vecchia pagina.
 2. Spegni il GBA, togli la cartuccia e riaccendilo. Apri **14-AVVIA-SMERALDO.bat** e premi **INVIO**. Non scegliere R.
 3. Sul GBA inserisci Smeraldo italiano originale e premi **A** (non START). Compare una barra di avanzamento; il PC scrive la percentuale.
 4. Quando il PC scrive `Cache ROM salvata`, chiudi il BAT. Il file e in `runtime/cache/` e non viene mai inserito nella repository. Spegni e riaccendi il GBA senza cartuccia.
@@ -43,7 +43,7 @@ STREAM conta i tick ricevuti; NEL BROWSER conta le immagini presentate, senza co
 
 R riprende il residente gia caricato nella stessa sessione della console (il PC ricorda quale programma ha caricato per ultimo). B carica la baseline 0.11.0 dopo spegnimento e riavvio senza cartuccia (non richiede la copia della cartuccia). Ripristina immagine richiede un riferimento completo mantenendo cavo e firmware.
 
-Per OBS: sorgente Browser `http://127.0.0.1:8765/?clean=1`, dimensioni 240 x 160 o multipli. Il BAT deve restare aperto. Il buffer del browser e circa 120 ms (200 con S e P).
+Per OBS: sorgente Browser `http://127.0.0.1:8765/?clean=1`, dimensioni 240 x 160 o multipli. Il BAT deve restare aperto. Il buffer del browser e circa 120 ms (210 con l audio, 200 con S e P). In OBS l audio parte da solo; `&audio=0` in fondo all indirizzo lo toglie.
 
 ## Cosa cambia e limiti
 
@@ -51,7 +51,8 @@ Per OBS: sorgente Browser `http://127.0.0.1:8765/?clean=1`, dimensioni 240 x 160
 - **La console resta la verita.** Il PC confronta di continuo la propria memoria con quella del GBA e corregge le differenze.
 - Se la pagina scrive "Risincronizzo", il gioco puo fermarsi per meno di un secondo e poi riparte. Se succede spesso, premi **Scarica log** e mandami il file.
 - La copia sul PC non scrive salvataggi: il salvataggio e solo quello della tua cartuccia.
-- Audio non trasmesso. Non usare il cavo Link per scambi o lotte durante lo streaming.
+- **Audio:** premi **Attiva audio** nella pagina e regola il volume; la scelta resta memorizzata. Abbassa il volume del GBA, altrimenti senti il gioco due volte. Con l audio acceso la pagina e in ritardo di circa 0,2 secondi sul GBA. Se la musica non fosse quella giusta premi **Ripristina immagine**. Con S, P e B l audio non c e.
+- Non usare il cavo Link per scambi o lotte durante lo streaming.
 - Il pacchetto non contiene ROM o salvataggi e non richiede PROGETTO AMICO per funzionare.
 
 Un futuro aggiornamento del Pico e consentito: il vincolo mantenuto e usare un solo firmware per multiboot e streaming durante tutta la procedura.

@@ -31,7 +31,7 @@ If the copy stops or reports a mismatch, delete `runtime/cache` and repeat. Only
 5. When the PC reports `PRONTO` (ready), press **SELECT + L + R** to enable capture. This combination toggles capture, so do not repeatedly press it while waiting for the initial image. The game pauses once for one to two seconds while the PC aligns its copy, then the picture appears.
 6. Open **http://127.0.0.1:8765** if the viewer does not open automatically. Keep the BAT window running.
 
-For OBS use a Browser Source at **http://127.0.0.1:8765/?clean=1**, 240 × 160 or an integer multiple. Audio remains on the GBA; this release does not capture it. If the page says `Risincronizzo`, the PC is aligning its copy again; it ends by itself.
+For OBS use a Browser Source at **http://127.0.0.1:8765/?clean=1**, 240 × 160 or an integer multiple. Press **Attiva audio** in the page for sound (in OBS it starts by itself; `&audio=0` turns it off) and turn the console's volume down. The page is then about 0.2 seconds behind the console. If the page says `Risincronizzo`, the PC is aligning its copy again; it ends by itself.
 
 ## Recovery and reports
 

@@ -1,0 +1,37 @@
+{
+ "package": "0.18.0",
+ "resident": "0.17.0 (unchanged)",
+ "pico": "0.8.1 (unchanged)",
+ "date": "2026-12-31",
+ "scope": "Software only: sound has never been heard with the physical console. Console and PC side are the same emulator, so differences between mGBA's sound and a real GBA's do not show.",
+ "sound_of_the_pc_against_the_emulated_console": {
+  "tools": "tools/replica_bench.py --sound, tools/compare_sound.js",
+  "runs": 23,
+  "windows_of_31_ms": 33670,
+  "level_difference_over_20_bands_dB": {
+   "median_worst_run": 1.61,
+   "p95_worst_run": 4.18,
+   "p99_worst_run": 6.58
+  },
+  "windows_more_than_6_dB_apart": 116,
+  "wrong_music": "never seen; the differences are single note onsets"
+ },
+ "page": {
+  "tool": "tools/replica_demo.py with the real viewer and page in a browser",
+  "20_seconds": {
+   "interruptions": 0,
+   "sound_to_picture_drift_ms": "-1 to 1"
+  }
+ },
+ "replay_of_the_console_sessions_of_2026-12-30": {
+  "what": "their real arrival times through the page's playout and sound ring",
+  "buffer_120_ms": {
+   "interruptions_in_58_minutes": 435
+  },
+  "buffer_180_ms_plus_sound_card": {
+   "interruptions_in_58_minutes": 0,
+   "interruptions_in_4.5_minutes": 0
+  },
+  "latest_frame_ms": 133
+ }
+}

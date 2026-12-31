@@ -34,7 +34,7 @@ class Console:
         folder=ROOT/resident;sy=elf_symbols((folder/'resident.elf').read_bytes());blob=bytearray((folder/'resident.bin').read_bytes());at=lambda n:offset(sy[n][0])
         # A second library: two games cannot live in the same one. The copy is temporary.
         self.dll=ROOT/('build/replica/console-%d.dll'%os.getpid());self.dll.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/'runtime/mgba/mgba_libretro.dll',self.dll)
-        self.core=core=Core(self.dll,rom);core.run();core.restore(bytearray(Path(state).read_bytes()));core.run(1)
+        self.core=core=Core(self.dll,rom,sound=True);core.run();core.restore(bytearray(Path(state).read_bytes()));core.run(1)
         while not 0x080008c0<=struct.unpack_from('<I',core.state(),0x5c)[0]<=0x080008d2:core.run(1)
         s=core.state();struct.pack_into('<I',blob,4,struct.unpack_from('<I',s,0x20ffc)[0]);s[0x5df80:0x5df80+len(blob)]=blob
         struct.pack_into('<I',s,0x20ffc,0x0203cf80)
@@ -49,7 +49,7 @@ class Console:
         assert C.string_at(self.ewram+0x3cf80,len(blob))==bytes(blob)
     def frame(self,keys=0):
         """One emulated video frame: the words the resident clocked out in it. self.held: the game did not advance."""
-        self.core.run(1,keys);written=C.cast(self.ewram+self.box,C.POINTER(C.c_uint32))[0];n=(written-self.read)&0xffffffff;self.read=written;self.words+=n
+        self.core.sound.clear();self.core.run(1,keys);written=C.cast(self.ewram+self.box,C.POINTER(C.c_uint32))[0];n=(written-self.read)&0xffffffff;self.read=written;self.words+=n
         if n>2048:self.overflows+=1;n=2048
         ring=C.string_at(self.ewram+self.box+64,4096);start=(written-n)&2047
         self.count=C.cast(self.core.memories[0x03000000][0]+0x22e0,C.POINTER(C.c_uint32))[0]
@@ -69,7 +69,7 @@ def run(args):
     import cosim_stream,rom_cache
     keys=scenario(args.scenario,args.seed,cosim_stream.KEYS);rom=Path(args.rom).read_bytes() if args.rom else rom_cache.load()
     console=Console(rom,args.state,args.resident,int(args.waitcnt,16) if args.waitcnt else None);clock=[0.0];pc=ReplicaParser(rom,clock=lambda:clock[0]);noise=random.Random(args.seed)
-    truth={};wrong=[];published=set();up=collections.deque();down=collections.deque();held=0;run_held=[];first=None;cost=0;late=[]
+    heard={};played={};truth={};wrong=[];published=set();up=collections.deque();down=collections.deque();held=0;run_held=[];first=None;cost=0;late=[]
     differing=collections.Counter()
     try:
         for f in range(args.frames):
@@ -77,7 +77,7 @@ def run(args):
             if console.held:held+=1
             else:
                 if held:run_held.append(held);held=0
-                truth[count]=pc.picture(console.core.frame)
+                truth[count]=pc.picture(console.core.frame);heard[count]=bytes(console.core.sound)
             if args.loss and noise.random()<args.loss:data=data[:noise.randrange(len(data)//2+1)*2]
             if args.flip and data and noise.random()<args.flip:
                 b=bytearray(data);b[noise.randrange(len(b))]^=1<<noise.randrange(8);data=bytes(b)
@@ -87,12 +87,12 @@ def run(args):
             t=time.perf_counter()
             for seq,pixels,_,_,meta in pc.feed(incoming):
                 if seq in published:continue
-                published.add(seq)
+                published.add(seq);played[seq]=meta['sound']
                 if first is None:first=f
                 if truth.get(seq)!=pixels:wrong.append(seq)
-            if args.replica_waitcnt and pc.synced:
+            if args.replica_waitcnt and pc.synced and struct.unpack_from('<H',pc.replica.s,IO+0x204)[0]!=int(args.replica_waitcnt,16):
                 # a console faster than the emulator: the replica is the one that has less time in a frame
-                struct.pack_into('<H',pc.replica.s,IO+0x204,int(args.replica_waitcnt,16))
+                struct.pack_into('<H',pc.replica.s,IO+0x204,int(args.replica_waitcnt,16));pc.replica.changed=True
             cost+=time.perf_counter()-t
             for line in pc.outgoing:down.append((f+args.delay,line))
             pc.outgoing=[]
@@ -106,6 +106,11 @@ def run(args):
         result=dict(scenario=args.scenario,frames=args.frames,first_picture_frame=first,pictures=len(published),wrong_pictures=len(wrong),missing_pictures=len(missing),
             game_held=run_held,words_per_frame=round(console.words/args.frames,1),pc_ms_per_frame=round(1000*cost/args.frames,2),ring_overflows=console.overflows,**pc.report(),lost_packets=pc.delta_misses,error=pc.last_error)
         print(json.dumps(result))
+        if args.sound:
+            # what both sides played for the same VBlanks, s16 stereo at 65536 Hz: compare with tools/compare_sound.js
+            both=[c for c in sorted(played) if c in heard]
+            for name,parts in (('console',heard),('pc',played)):Path(str(args.sound)+'-%s.raw'%name).write_bytes(b''.join(parts[c] for c in both))
+            sizes=collections.Counter(len(played[c])//4 for c in both);print('sound frames',len(both),'of',len(played),'samples console',sum(len(heard[c]) for c in both)//4,'pc',sum(len(played[c]) for c in both)//4,'per frame',sorted(sizes.items())[:3],sorted(sizes.items())[-3:])
         if args.list:print('wrong',wrong[:60],'missing',missing[:20])
         if args.pages:print('pages',[('%08x'%PAGES[i][0],n) for i,n in differing.most_common(12)])
         return result
@@ -117,5 +122,6 @@ if __name__=='__main__':
     ap.add_argument('--delay',type=int,default=0,help='frames of delay in each direction');ap.add_argument('--loss',type=float,default=0);ap.add_argument('--flip',type=float,default=0)
     ap.add_argument('--hole',type=int,default=0);ap.add_argument('--hole-frames',type=int,default=60)
     ap.add_argument('--replica-waitcnt');ap.add_argument('--toggle',type=lambda v:[int(x) for x in v.split(',')],help='frames in which SELECT+L+R is pressed')
+    ap.add_argument('--sound',type=Path,help='prefix of the two raw sound files to write')
     ap.add_argument('--list',action='store_true');ap.add_argument('--pages',action='store_true')
     run(ap.parse_args())

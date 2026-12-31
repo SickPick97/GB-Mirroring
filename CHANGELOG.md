@@ -1,5 +1,17 @@
 # Storico
 
+## 0.18.0 (solo PC) - Audio nella pagina
+
+Programma GBA (0.17.0) e Pico (0.8.1) invariati: nulla da reinstallare. **Audio mai ascoltato con la console vera**: misure in `test-results/software-v0.18.0`.
+
+- La copia del gioco sul PC produce anche il suono; ogni immagine porta con se quello del proprio frame. Sul cavo non passa nulla in piu.
+- Pagina: **Attiva audio** e volume, ricordati per le volte successive. Il browser permette il suono solo dopo un clic. In OBS (`/?clean=1`) parte da solo; `&audio=0` lo toglie. In un browser normale la vista pulita resta muta, salvo `&audio=1`, per non sentire doppio.
+- L audio segue l immagine: compensa la differenza tra l orologio del GBA e quello della scheda audio (al massimo 0,5%), sfuma quando mancano dati invece di fare un clic, aspetta le cuffie lente (Bluetooth).
+- **Con l audio acceso il ritardo della pagina passa da 120 a circa 210 ms.** Rigiocando i tempi di arrivo veri della sessione del 2026-12-30, con 120 ms il suono si sarebbe interrotto 435 volte in 58 minuti; cosi mai. I frame piu tardivi arrivano dopo 133 ms.
+- La copia non viene piu ricaricata a ogni frame: faceva ripartire 60 volte al secondo le note a onda quadra. I frame che servono alla copia per finire un lavoro non si sentono. Le immagini sul banco sono le stesse di prima.
+- Suono del PC contro quello della console emulata: 23 partite, differenza mediana al massimo 1.6 dB per banda, 99% delle finestre entro 6.6 dB; mai la musica sbagliata.
+- Il driver audio non si corregge durante il gioco: se la musica non fosse quella giusta, **Ripristina immagine** la riallinea (breve pausa). I programmi S, P e B restano senza audio.
+
 ## 0.17.0 - Il PC esegue la stessa partita: immagine intera a ogni frame, mosse ed effetti compresi
 
 **Provata sulla console il 2026-12-30, dopo la pubblicazione: per l utente "funziona a meraviglia".** Due sessioni, 4,5 e 58 minuti: 223.172 frame ricevuti, nessuno mancante, 59,73 al secondo, una sola sincronizzazione per sessione (`test-results/hardware-v0.17.0`). Le misure qui sotto, fatte prima, sono in emulazione (`tools/replica_bench.py`, riepilogo in `test-results/software-v0.17.0`). Su **S** resta il programma stabile 0.13.0, su **P** lo 0.16.0.

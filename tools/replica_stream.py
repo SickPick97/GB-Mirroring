@@ -230,7 +230,7 @@ class ReplicaParser:
             try:frame=self.replica.step(e)
             except ReplicaError as exc:self.lose(str(exc));break
             count=self.replica.count
-            out.append((count,self.picture(frame),0,4,dict(game_frame=count,waiting=e.waiting,keys=e.keys)))
+            out.append((count,self.picture(frame),0,4,dict(game_frame=count,waiting=e.waiting,keys=e.keys,sound=self.replica.sound)))
             if e.waiting:self._compare(count)
             for d in (self.checks,self.pieces):
                 for c in [c for c in d if (count-c)&0xffffffff<1<<31]:del d[c]

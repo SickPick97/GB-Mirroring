@@ -10,7 +10,8 @@ INPUT=C.CFUNCTYPE(C.c_int16,C.c_uint,C.c_uint,C.c_uint,C.c_uint)
 class Game(C.Structure):
  _fields_=[('path',C.c_char_p),('data',C.c_void_p),('size',C.c_size_t),('meta',C.c_char_p)]
 class Core:
- def __init__(self,dll,rom):
+ SOUND_RATE=65536    # what this mGBA produces: 1097.25 stereo samples a frame
+ def __init__(self,dll,rom,sound=False):
   self.lib=C.CDLL(str(Path(dll).resolve()));self.frame=None;self.pixel_format=0;self.keys=0;self.memories={}
   def env(cmd,p):
    if cmd==10:self.pixel_format=C.cast(p,C.POINTER(C.c_uint))[0];return self.pixel_format in (0,1,2)
@@ -23,7 +24,11 @@ class Core:
    return False
   def video(p,w,h,pitch):
    if p:self.frame=(w,h,pitch,C.string_at(p,pitch*h))
-  self.callbacks=[ENV(env),VIDEO(video),AUDIO(lambda l,r:None),BATCH(lambda p,n:n),POLL(lambda:None),INPUT(lambda port,device,index,key: int(bool(self.keys&(1<<key))) if port==0 and key<16 else 0)]
+  self.sound=bytearray()
+  def batch(p,n):
+   if sound:self.sound+=C.string_at(p,n*4)
+   return n
+  self.callbacks=[ENV(env),VIDEO(video),AUDIO(lambda l,r:None),BATCH(batch),POLL(lambda:None),INPUT(lambda port,device,index,key: int(bool(self.keys&(1<<key))) if port==0 and key<16 else 0)]
   for name,cb in zip(('environment','video_refresh','audio_sample','audio_sample_batch','input_poll','input_state'),self.callbacks):
    fn=getattr(self.lib,'retro_set_'+name);fn.argtypes=[type(cb)];fn(cb)
   self.lib.retro_init()

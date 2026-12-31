@@ -1,6 +1,6 @@
 # GBMirroring
 
-Pacchetto **0.17.0**: metodo nuovo. La console non invia piu la grafica ma quello che entra nel gioco a ogni frame (tasti, generatore casuale, orologio) e gli hash della sua memoria; il PC esegue la copia della **tua** cartuccia allo stesso passo, disegna l immagine intera, effetti riga per riga compresi, e sostituisce con i byte della console ogni pagina di memoria diversa. Programma GBA **0.17.0** predefinito; restano lo stabile **0.13.0** (S) e lo **0.16.0** (P). Serve il firmware Pico **0.8.1**. **Su un GBA SP vero (2026-12-30) ha trasmesso 58 minuti senza un frame mancante a 59,73 frame/s.**
+Pacchetto **0.18.0**: **audio** nella pagina, prodotto dalla copia del gioco sul PC (non ancora ascoltato con la console vera); programma GBA e firmware Pico sono quelli della 0.17.0. Metodo introdotto con la **0.17.0**. La console non invia piu la grafica ma quello che entra nel gioco a ogni frame (tasti, generatore casuale, orologio) e gli hash della sua memoria; il PC esegue la copia della **tua** cartuccia allo stesso passo, disegna l immagine intera, effetti riga per riga compresi, e sostituisce con i byte della console ogni pagina di memoria diversa. Programma GBA **0.17.0** predefinito; restano lo stabile **0.13.0** (S) e lo **0.16.0** (P). Serve il firmware Pico **0.8.1**. **Su un GBA SP vero (2026-12-30) ha trasmesso 58 minuti senza un frame mancante a 59,73 frame/s.**
 
 Il precedente programma 0.16.0 annuncia i blocchi con il loro hash, cosi il PC li prende dalla grafica gia vista o dalla propria copia della cartuccia, lascia calcolare al PC le dissolvenze e trasmette nelle attese del gioco dopo una porta senza allungarle. Codice proprio [GPL-3.0](LICENSE); dipendenze e sorgenti in [THIRD_PARTY.md](THIRD_PARTY.md).
 
@@ -48,7 +48,7 @@ Non servono modifiche interne alla console. Il profilo attuale usa indirizzi spe
 
 Il pacchetto comprende Python portatile, librerie USB, renderer, homebrew e UF2 compilati. Non devi compilare, fornire una ROM commerciale al PC o avere la cartella privata di sviluppo.
 
-Per OBS: sorgente Browser **http://127.0.0.1:8765/?clean=1**, 240 × 160 o multipli interi. Il browser mantiene circa 200 ms di buffer. Il visualizzatore attuale non trasmette l'audio del gioco.
+Per OBS: sorgente Browser **http://127.0.0.1:8765/?clean=1**, 240 × 160 o multipli interi. Il browser mantiene 120 ms di buffer, circa 210 con l'audio. Premi **Attiva audio** nella pagina per sentire il gioco; in OBS parte da solo (`&audio=0` lo toglie). Abbassa il volume del GBA, altrimenti lo senti due volte.
 
 [Guida completa, recupero e collaudo →](PROVA-SMERALDO.md)
 
@@ -73,6 +73,7 @@ Tutti i numeri 0.13.0 seguenti vengono dal vero codice del residente: co-simulaz
 | 0.16.0, residente dentro il gioco emulato (`emu_stream_bench.py`; con la 0.13.0 dà 100 frame per la porta del Centro Pokemon, i log della console 98-111) | frame dal cambio di scena all'immagine completa, 0.13.0 -> 0.16.0 prima visita / visite successive: ingresso nel Centro 100 -> 62 / 58, uscita 105 -> 56 / 48, apertura Pokedex 70 -> 50 / 44, chiusura 81 -> 44 / 41, inizio lotta 61 -> 45 / 43; cambi di scena del gioco negli stessi frame che senza residente | I cambi di scena durano circa la metà; in emulazione il gioco non rallenta |
 | 0.16.0, fisica (2026-10-12) | 1996 tick ricevuti, 56% con blocchi ancora in coda, nessun errore nei pacchetti; dati fermi durante una lotta | Inviare la grafica non tiene il passo delle lotte |
 | 0.17.0, residente dentro il gioco emulato contro il ricevitore del PC (`replica_bench.py`) | nessuna immagine mancante; immagini con almeno un pixel diverso: lotta 1 / 1413, surf 1 / 1395, inizio lotta 38 / 1368, gioco casuale 1-138 / circa 3900; prima sincronizzazione 82-126 frame | Mosse ed effetti riga per riga interi; i due lati sono lo stesso emulatore |
+| 0.18.0, suono del PC contro la console emulata | 23 partite, differenza mediana al massimo 1.6 dB per banda; con i tempi di arrivo veri di una sessione di 58 minuti, nessuna interruzione | [Riepilogo](test-results/software-v0.18.0/summary.json). Non ancora ascoltato con la console vera |
 | 0.17.0, fisica (2026-12-30) | due sessioni, 4,5 e 58 minuti: 223.172 frame ricevuti, nessuno mancante, 59,73 al secondo, una sincronizzazione per sessione; per l'utente "funziona a meraviglia" | [Riepilogo](test-results/hardware-v0.17.0/summary.json). Velocità piena della console sul cavo vero; sull'hardware le immagini non sono confrontate pixel per pixel |
 
 I risultati fisici della 0.11.0 o precedenti non si applicano. Refresh del browser, frame dello stream e fluidità del GBA sono misure separate; frame interpolati o ripetuti non sono mai contati come nuovi frame dello stream.
